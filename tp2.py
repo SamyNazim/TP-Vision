@@ -55,17 +55,9 @@ cv2.createTrackbar("Kernel size", "MedianBlur", 1, 20, median_blur_image)
 
 median_blur_image(2)
 
-# Histogramme (Fréquence des niveaux de gris)
+# Histogram (Fréquence des niveaux de gris)
 
 hist = cv2.calcHist([gray],[0],None,[256],[0,256])
-plt.figure(figsize=[0,5])
-
-plt.plot(hist)
-
-plt.title("Image Histogram")
-plt.xlabel("Intensity")
-plt.ylabel("Frequency")
-plt.show()
 
 # rendre image plus sombre: img_dark = img / 2
 
@@ -73,56 +65,98 @@ gray2 = (gray/2).astype(np.uint8)
 
 hist2 = cv2.calcHist([gray2], [0], None, [256], [0, 256])
 
-plt.figure(figsize=(5, 5))
-
-plt.plot(hist2)
-
-plt.title("Image Histogram (Dark)")
-plt.xlabel("Intensity")
-plt.ylabel("Frequency")
-plt.show()
-
 # rendre image plus claire: img_bright = img + 128
 
 gray3 = (gray/2+127).astype(np.uint8)
 
 hist3 = cv2.calcHist([gray3], [0], None, [256], [0, 256])
 
-plt.figure(figsize=(5, 5))
+# Equalizing, Normalizing, CLAHE
 
-plt.plot(hist3)
-
-plt.title("Image Histogram (Bright)")
-plt.xlabel("Intensity")
-plt.ylabel("Frequency")
-plt.show()
-
-# equalize 
 gray = (gray/2+50).astype(np.uint8)
 
 hist = cv2.calcHist([gray],[0],None,[256],[0,256])
-plt.figure(figsize=[0,5])
-
-plt.plot(hist)
-
-plt.title("New Image Histogram")
-plt.xlabel("Intensity")
-plt.ylabel("Frequency")
-plt.show()
 
 gray_equ = cv2.equalizeHist(gray)
+
+gray_min, g_max = gray.min(), gray.max()
+#gray_norm = ([gray.astype(np.float32) - gray_min] / (g_max - gray_min) * 255).astype(np.uint8)
+gray_norm = cv2.normalize(gray, None, 0, 255, cv2.NORM_MINMAX)
+
+clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
+
+gray_clahe = clahe.apply(gray)
+
 hist2 = cv2.calcHist([gray_equ],[0],None,[256],[0,256])
-plt.figure(figsize=[0,5])
 
+hist3 = cv2.calcHist([gray_norm],[0],None,[256],[0,256])
+
+hist4 = cv2.calcHist([gray_clahe],[0],None,[256],[0,256])
+
+# Display all histograms
+
+# First window: Original, Darkened and Brightened Histograms
+
+plt.figure(figsize=(15, 5))
+
+plt.subplot(1, 3, 1)
 plt.plot(hist)
-
-plt.title("New Image Histogram (Equalized)")
+plt.title("Image Histogram")
 plt.xlabel("Intensity")
 plt.ylabel("Frequency")
+plt.xlim(0, 255)
+
+plt.subplot(1, 3, 2)
+plt.plot(hist2)
+plt.title("Darkened Image Histogram")
+plt.xlabel("Intensity")
+plt.ylabel("Frequency")
+plt.xlim(0, 255)
+
+plt.subplot(1, 3, 3)
+plt.plot(hist3)
+plt.title("Brightened Image Histogram")
+plt.xlabel("Intensity")
+plt.ylabel("Frequency")
+plt.xlim(0, 255)
+
+plt.tight_layout()
+
+# Second window: Equalized, Normalized and CLAHE Histograms
+
+plt.figure(figsize=(15, 5))
+
+plt.subplot(1, 3, 1)
+plt.plot(hist2)
+plt.title("Equalized Image Histogram")
+plt.xlabel("Intensity")
+plt.ylabel("Frequency")
+plt.xlim(0, 255)
+
+plt.subplot(1, 3, 2)
+plt.plot(hist3)
+plt.title("Normalized Image Histogram")
+plt.xlabel("Intensity")
+plt.ylabel("Frequency")
+plt.xlim(0, 255)
+
+plt.subplot(1, 3, 3)
+plt.plot(hist4)
+plt.title("CLAHE Image Histogram")
+plt.xlabel("Intensity")
+plt.ylabel("Frequency")
+plt.xlim(0, 255)
+
+plt.figure(figsize=[10,5])
+plt.plot(hist)
+plt.plot(hist2)
+plt.plot(hist3)
+plt.plot(hist4)
+plt.title("Image Histogram Comparaison (Blue = Original | Orange = Equalized | Green = Normalized | Red = CLAHE)")
+plt.xlabel("Intensity")
+plt.ylabel("Frequency")
+plt.xlim(0, 255)
+
+plt.tight_layout()
 plt.show()
 
-cv2.waitKey(0)
-cv2.destroyAllWindows()
-
-# new histogramme : probleme 0, 2, 4,, 6... peut etre corrigé avec la moyenne
-# Filtre moyen (fonctions de base: boucles), filtre median, histogramme (AVEC FONCTIONS DE BASE)

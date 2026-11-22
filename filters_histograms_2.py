@@ -37,7 +37,6 @@ def filtreMoyenNVG(img):
                 moy = 0
                 for yv in range(voisinage):
                     for xv in range(voisinage):
-                        # int() avoids uint8 overflow when summing pixel values
                         moy += int(imgV[yv,xv])
 
                 moy /= voisinage*voisinage
