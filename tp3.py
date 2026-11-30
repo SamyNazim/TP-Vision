@@ -107,5 +107,74 @@ good_image = cv2.drawMatches(
 
 cv2.imshow("SIFT_matched with Ratio",good_image)
 cv2.waitKey(0)
-cv2.destroyAllWindows
 
+
+# Part 6 : Estimate Homography
+
+if len(good_matches) >= 4:
+    src_pts = np.float32([
+        kp_ref[m.queryIdx].pt for m in good_matches
+    ]).reshape(-1, 1, 2)
+
+    dst_pts = np.float32([
+        kp_scene[m.trainIdx].pt for m in good_matches
+    ]).reshape(-1, 1, 2)
+
+    H, mask = cv2.findHomography(
+        src_pts, dst_pts, cv2.RANSAC, 5.0
+    )
+else:
+    print("Not enough matches.")
+
+# Draw matches after Homography
+
+if H is not None and mask is not None:
+
+    inlier_matches = [
+        good_matches[i]
+        for i in range(len(good_matches)) 
+        if mask[i][0] == 1
+    ]
+
+    print("Inlier matches:",  len(inlier_matches))
+    inlier_image = cv2.drawMatches(
+        reference, kp_ref, scene, kp_scene, inlier_matches, None, matchColor=(0, 255, 0), singlePointColor=(0, 0, 255), flags=cv2.DrawMatchesFlags_NOT_DRAW_SINGLE_POINTS
+    )
+
+    cv2.imshow("Matches After Homography (Inliers)", inlier_image)
+    cv2.waitKey(0)
+
+# Part 7: Count Inliers
+
+if mask is not None:
+    inliers = int(mask.sum())
+    print("Number of inliers:", inliers)
+    print("Total good matches:", len(good_matches))
+
+ratio = (inliers / len(good_matches))
+print("inlier ratio:", ratio)
+
+# Part 8: Locate the Object
+
+h, w = ref_gray.shape
+
+corners = np.float32([
+    [0,0],
+    [w,0],
+    [w,h],
+    [0,h]
+]).reshape(-1, 1, 2)
+
+projected = cv2.perspectiveTransform(corners, H)
+
+scene_result = scene.copy()
+cv2.polylines(
+    scene_result,
+    [np.int32(projected)],
+    True,
+    (0, 255, 0),
+    3,
+)
+cv2.imshow("SIFT Scene Result", scene_result)
+cv2.waitKey(0)
+cv2.destroyAllWindows()
